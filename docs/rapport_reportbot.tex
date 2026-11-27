@@ -9,19 +9,26 @@
 \usepackage{array}
 \usepackage{longtable}
 \usepackage{graphicx}
-\usepackage{xcolor}
+\usepackage[table]{xcolor}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
 \usepackage{listings}
 \usepackage{enumitem}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,shapes.geometric}
-\usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\usepackage[colorlinks=true,linkcolor=branddark,urlcolor=branddark,citecolor=branddark]{hyperref}
 
-\definecolor{codebg}{rgb}{0.96,0.96,0.96}
+% ---- Palette verte (vert moyen, non fonce)
+\definecolor{brand}{RGB}{76,160,110}
+\definecolor{brandlight}{RGB}{226,243,232}
+\definecolor{branddark}{RGB}{46,110,72}
+\definecolor{accent}{RGB}{190,210,90}
+\definecolor{codebg}{RGB}{243,248,245}
 \lstset{
   basicstyle=\ttfamily\small,
   backgroundcolor=\color{codebg},
   frame=single,
-  rulecolor=\color{gray!50},
+  rulecolor=\color{brand!60},
   breaklines=true,
   columns=fullflexible,
   showstringspaces=false,
@@ -30,13 +37,63 @@
 
 \newcommand{\rb}{\textsc{ReportBot}}
 
-\title{\rb{} \\[0.3em] \large Génération automatique de rapports analytiques\\à partir de données brutes}
-\author{Sami ZRIBA \\ Groupe 5IADATA 3 \\[0.4em] \'Ecole Marocaine des Sciences de l'Ing\'enieur (EMSI)}
-\date{\today}
+% ---- Mise en forme des titres
+\titleformat{\chapter}[hang]{\Huge\bfseries\color{branddark}}{\thechapter}{0.7em}{}[\vspace{0.3em}{\color{brand}\titlerule[1.2pt]}]
+\titleformat{\section}{\Large\bfseries\color{brand}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries\color{brand}}{\thesubsection}{0.6em}{}
+\titlespacing*{\chapter}{0pt}{0pt}{1.4em}
+
+% ---- En-tetes et pieds de page
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{branddark}\rb{} --- Rapport de projet}
+\fancyhead[R]{\small\color{branddark}\leftmark}
+\fancyfoot[C]{\small\color{branddark}\thepage}
+\renewcommand{\headrulewidth}{0.6pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{brand}\leaders\hrule height \headrulewidth\hfill}}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\small\color{branddark}\thepage}\renewcommand{\headrulewidth}{0pt}}
+\setlist[itemize]{label=\textcolor{brand}{\textbullet}}
 
 \begin{document}
 
-\maketitle
+% =================== PAGE DE GARDE ===================
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture,overlay]
+  \fill[brand] (current page.north west) rectangle ([yshift=-5.2cm]current page.north east);
+  \fill[branddark] ([yshift=-5.2cm]current page.north west) rectangle ([yshift=-5.45cm]current page.north east);
+  \fill[brandlight] (current page.south west) rectangle ([yshift=3.6cm]current page.south east);
+  \fill[brand] ([yshift=3.6cm]current page.south west) rectangle ([yshift=3.75cm]current page.south east);
+\end{tikzpicture}
+
+\vspace*{0.4cm}
+\begin{center}
+  {\color{white}\Large\bfseries \'ECOLE MAROCAINE DES\\[0.2em] SCIENCES DE L'ING\'ENIEUR}\\[0.5em]
+  {\color{white}\large EMSI}
+\end{center}
+
+\vspace{3.2cm}
+\begin{center}
+  {\color{branddark}\large\scshape Rapport de projet d'automatisation}\\[1.2cm]
+  {\color{branddark}\fontsize{44}{50}\selectfont\bfseries\scshape ReportBot}\\[0.5cm]
+  {\color{brand}\rule{9cm}{1.5pt}}\\[0.6cm]
+  {\Large G\'en\'eration automatique de rapports analytiques\\[0.2em] \`a partir de donn\'ees brutes}\\[0.8cm]
+  {\large\itshape n8n \,\textbullet\, Python \,\textbullet\, LLM local (Ollama)}
+\end{center}
+
+\vfill
+\begin{center}
+\renewcommand{\arraystretch}{1.5}
+\begin{tabular}{@{}r@{\hspace{1em}}l@{}}
+  {\color{branddark}\bfseries R\'ealis\'e par} & Sami ZRIBA \\
+  {\color{branddark}\bfseries Groupe} & 5IADATA 3 \\
+  {\color{branddark}\bfseries \'Etablissement} & \'Ecole Marocaine des Sciences de l'Ing\'enieur \\
+  {\color{branddark}\bfseries Date} & \today \\
+\end{tabular}
+\end{center}
+\vspace{1.2cm}
+\end{titlepage}
+\setcounter{page}{1}
 
 \begin{abstract}
 Ce rapport présente \rb{}, un système qui transforme un fichier CSV en rapport analytique (PDF ou \LaTeX{}) avec une intervention humaine limitée à une relecture. Le système repose sur un principe de séparation stricte : les chiffres sont calculés par un service Python déterministe, et un modèle de langage local (Ollama) se contente de rédiger à partir de ces chiffres. Un validateur vérifie ensuite que chaque nombre cité dans le texte existe dans les statistiques calculées, et un humain approuve l'aperçu par e-mail avant la production du livrable. L'orchestration est assurée par n8n, le rendu par FastAPI, Jinja2 et WeasyPrint, et l'archivage par Google Drive.
@@ -77,10 +134,10 @@ La chaîne de traitement comporte cinq étapes : déclencheur, traitement déter
 \centering
 \begin{tikzpicture}[
   node distance=0.55cm and 0.9cm,
-  box/.style={rectangle,rounded corners,draw,thick,minimum width=3.4cm,minimum height=0.9cm,align=center,font=\small},
-  det/.style={box,fill=blue!10},
-  ia/.style={box,fill=orange!20},
-  hum/.style={box,fill=green!15},
+  box/.style={rectangle,rounded corners,draw=branddark,thick,minimum width=3.4cm,minimum height=0.9cm,align=center,font=\small},
+  det/.style={box,fill=brand!15},
+  ia/.style={box,fill=accent!45},
+  hum/.style={box,fill=brand!40},
   ext/.style={box,fill=gray!15},
   arr/.style={-{Stealth[length=2.2mm]},thick}
 ]
@@ -104,7 +161,7 @@ La chaîne de traitement comporte cinq étapes : déclencheur, traitement déter
 \draw[arr,dashed] (val.west) -- ++(-1.6,0) |- node[near start,left,font=\scriptsize,align=right]{refus\\(2 essais max)} (llm.west);
 \draw[arr,dashed] (hitl.east) -- ++(2.0,0) |- node[near start,right,font=\scriptsize,align=left]{refus\\humain} (llm.east);
 \end{tikzpicture}
-\caption{Architecture de bout en bout. Bleu : étapes déterministes ; orange : IA générative ; vert : humain dans la boucle ; gris : intégrations externes. Les flèches pointillées représentent les boucles de nouvel essai.}
+\caption{Architecture de bout en bout. Vert clair : étapes déterministes ; jaune-vert : IA générative ; vert moyen : humain dans la boucle ; gris : intégrations externes. Les flèches pointillées représentent les boucles de nouvel essai.}
 \label{fig:archi}
 \end{figure}
 
@@ -114,7 +171,7 @@ La chaîne de traitement comporte cinq étapes : déclencheur, traitement déter
 \centering
 \begin{tabular}{@{}lll@{}}
 \toprule
-\textbf{Composant} & \textbf{Technologie} & \textbf{Rôle} \\
+\rowcolor{brandlight}\textbf{Composant} & \textbf{Technologie} & \textbf{Rôle} \\
 \midrule
 Orchestration & n8n (auto-hébergé, Docker) & Enchaîne les étapes, gère l'humain dans la boucle \\
 Service d'analyse & Python, FastAPI, Uvicorn & Statistiques, validation, rendu \\
@@ -157,7 +214,7 @@ Le service expose une API FastAPI. Toute la logique numérique y est déterminis
 \centering
 \begin{tabular}{@{}llp{7.5cm}@{}}
 \toprule
-\textbf{Endpoint} & \textbf{Méthode} & \textbf{Rôle} \\
+\rowcolor{brandlight}\textbf{Endpoint} & \textbf{Méthode} & \textbf{Rôle} \\
 \midrule
 \texttt{/health} & GET & Contrôle de disponibilité (utilisé par Docker) \\
 \texttt{/analyze} & POST & Reçoit un CSV, renvoie les statistiques et les graphiques \\
@@ -247,7 +304,7 @@ Le workflow final est un fichier unique, \texttt{ReportBot - Principal (corrigé
 
 \begin{longtable}{@{}p{4.3cm}p{3.2cm}p{7.2cm}@{}}
 \toprule
-\textbf{Nœud} & \textbf{Type} & \textbf{Rôle} \\
+\rowcolor{brandlight}\textbf{Nœud} & \textbf{Type} & \textbf{Rôle} \\
 \midrule
 \endhead
 Formulaire ReportBot & Form Trigger & Dépôt du CSV, objectif, langue, format, e-mail \\
@@ -309,7 +366,7 @@ n8n est disponible sur le port 5678 et l'analyseur sur le port 8000. Ollama est 
 \centering
 \begin{tabular}{@{}lp{9cm}@{}}
 \toprule
-\textbf{Variable} & \textbf{Rôle} \\
+\rowcolor{brandlight}\textbf{Variable} & \textbf{Rôle} \\
 \midrule
 \texttt{OLLAMA\_URL} & Adresse d'Ollama (défaut : \texttt{host.docker.internal:11434}) \\
 \texttt{OLLAMA\_MODEL} & Modèle utilisé \\
@@ -345,7 +402,7 @@ Aucune mesure chronométrée comparant le temps manuel et le temps automatique n
 \centering
 \begin{tabular}{@{}p{4.3cm}p{9.5cm}@{}}
 \toprule
-\textbf{Cas} & \textbf{Comportement attendu} \\
+\rowcolor{brandlight}\textbf{Cas} & \textbf{Comportement attendu} \\
 \midrule
 Extension non CSV & Refus au contrôle du fichier, arrêt explicite \\
 Fichier vide ou supérieur à 10~Mo & Refus au contrôle du fichier \\
