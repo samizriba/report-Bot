@@ -1,0 +1,86 @@
+ticket;statut;duree_h;date_ouverture;priorite
+T000;;n/a;;
+T001;Ouvert;n/a;2025-04-15;moyenne
+T002;;30,25;2025-03-01;haute
+T003;Ferme;4,0;;basse
+T004;Ouvert;;2025-03-01;haute
+T005;;8;;haute
+T006;Ouvert;n/a;2025-03-01;moyenne
+T007;En cours;n/a;2025-04-15;basse
+T008;Ferme;30,25;2025-04-15;basse
+T009;Ferme;8;2025-03-01;
+T010;Ferme;;02/03/2025;basse
+T011;;4,0;;
+T012;En cours;4,0;2025-03-01;
+T013;En cours;4,0;02/03/2025;haute
+T014;;n/a;;
+T015;En cours;;;basse
+T016;;;2025-03-01;basse
+T017;;30,25;;moyenne
+T018;En cours;12,5;2025-04-15;moyenne
+T019;Ouvert;30,25;2025-03-01;
+T020;En cours;8;;basse
+T021;Ferme;30,25;;basse
+T022;Ouvert;4,0;2025-03-01;moyenne
+T023;;12,5;;basse
+T024;Ouvert;n/a;;
+T025;Ferme;8;02/03/2025;moyenne
+T026;En cours;8;;
+T027;En cours;4,0;;haute
+T028;;12,5;02/03/2025;basse
+T029;;30,25;;haute
+T030;;12,5;;haute
+T031;;n/a;;
+T032;En cours;12,5;02/03/2025;
+T033;Ouvert;30,25;;basse
+T034;Ouvert;4,0;2025-04-15;moyenne
+T035;;12,5;02/03/2025;haute
+T036;Ouvert;n/a;2025-04-15;haute
+T037;Ouvert;8;02/03/2025;
+T038;;n/a;2025-04-15;basse
+T039;;4,0;2025-03-01;
+T040;;n/a;2025-03-01;moyenne
+T041;Ferme;;2025-04-15;basse
+T042;En cours;12,5;;moyenne
+T043;Ouvert;;;basse
+T044;Ouvert;;2025-03-01;basse
+T045;Ouvert;12,5;;basse
+T046;Ferme;30,25;02/03/2025;haute
+T047;Ferme;30,25;02/03/2025;basse
+T048;En cours;8;2025-03-01;moyenne
+T049;Ferme;8;;basse
+T050;Ouvert;4,0;2025-03-01;basse
+T051;Ouvert;n/a;02/03/2025;moyenne
+T052;Ouvert;8;;haute
+T053;Ferme;4,0;2025-04-15;haute
+T054;Ouvert;;2025-04-15;moyenne
+T055;Ouvert;;02/03/2025;haute
+T056;En cours;;2025-03-01;haute
+T057;;;2025-04-15;haute
+T058;;4,0;2025-04-15;haute
+T059;Ouvert;n/a;02/03/2025;haute
+T060;Ferme;n/a;;
+T061;En cours;;2025-04-15;haute
+T062;Ouvert;4,0;02/03/2025;
+T063;;8;2025-04-15;moyenne
+T064;;;2025-04-15;haute
+T065;En cours;;;moyenne
+T066;En cours;8;2025-04-15;haute
+T067;Ouvert;12,5;2025-03-01;
+T068;Ouvert;4,0;;basse
+T069;Ouvert;30,25;;haute
+T070;;n/a;2025-04-15;haute
+T071;En cours;30,25;;moyenne
+T072;Ouvert;30,25;02/03/2025;basse
+T073;;8;2025-03-01;moyenne
+T074;En cours;12,5;;basse
+T075;;30,25;2025-03-01;moyenne
+T076;Ouvert;8;;moyenne
+T077;En cours;n/a;2025-03-01;basse
+T078;Ferme;30,25;2025-04-15;haute
+T079;Ferme;4,0;2025-03-01;haute
+T000;;n/a;;
+T001;Ouvert;n/a;2025-04-15;moyenne
+T002;;30,25;2025-03-01;haute
+T003;Ferme;4,0;;basse
+T004;Ouvert;;2025-03-01;haute

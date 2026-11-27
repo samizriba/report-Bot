@@ -1,0 +1,61 @@
+# ReportBot - n8n + service Python (+ Ollama optionnel dans Docker)
+# Usage : cp .env.example .env && docker compose up -d --build
+services:
+  analyzer:
+    build: ./analyzer
+    container_name: reportbot_analyzer
+    restart: unless-stopped
+    environment:
+      - DATA_DIR=/data
+      - MAX_UPLOAD_MB=${MAX_UPLOAD_MB:-10}
+    volumes:
+      - analyzer_data:/data
+      - ./outputs:/outputs
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  n8n:
+    image: n8nio/n8n:latest
+    container_name: reportbot_n8n
+    restart: unless-stopped
+    depends_on:
+      - analyzer
+    ports:
+      - "5678:5678"
+    environment:
+      - GENERIC_TIMEZONE=${TZ:-Europe/Paris}
+      - TZ=${TZ:-Europe/Paris}
+      - N8N_SECURE_COOKIE=false
+      - WEBHOOK_URL=${N8N_WEBHOOK_URL:-http://localhost:5678/}
+      - N8N_BLOCK_ENV_ACCESS_IN_NODE=false
+      # Variables lues dans le workflow via $env.XXX
+      - ANALYZER_URL=http://analyzer:8000
+      - OLLAMA_URL=${OLLAMA_URL:-http://host.docker.internal:11434}
+      - OLLAMA_MODEL=${OLLAMA_MODEL:-llama3.1:8b}
+      - REPORT_RECIPIENT=${REPORT_RECIPIENT:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./prompts:/prompts:ro
+
+  # Optionnel : Ollama dans Docker (lent sans GPU). Par defaut, utiliser Ollama installe sur la machine.
+  # Activer avec : docker compose --profile ollama up -d   (puis OLLAMA_URL=http://ollama:11434)
+  ollama:
+    image: ollama/ollama:latest
+    container_name: reportbot_ollama
+    profiles: ["ollama"]
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+
+volumes:
+  analyzer_data:
+  n8n_data:
+  ollama_data:

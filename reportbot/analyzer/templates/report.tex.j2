@@ -1,0 +1,55 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+<% if lang == "fr" %>\usepackage[french]{babel}<% else %>\usepackage[english]{babel}<% endif %>
+\usepackage{graphicx}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\definecolor{accent}{HTML}{1D4F85}
+\usepackage{titlesec}
+\titleformat{\section}{\large\bfseries\color{accent}}{}{0pt}{}
+
+\title{\color{accent}<< n.titre | tex >>}
+\date{\today}
+\author{ReportBot}
+
+\begin{document}
+\maketitle
+
+\noindent {\small << (stats.source_file or "") | tex >> -- << stats.n_rows >> << L.rows | tex >>, << stats.n_cols >> << L.cols | tex >>, << stats.total_missing_cells >> << L.missing | tex >>}
+<% if objective %>\\ {\small << L.objective | tex >> : << objective | tex >>}<% endif %>
+
+\section*{<< L.summary | tex >>}
+<< n.resume | tex >>
+
+<% for s in sections %>
+\section*{<< s.titre | tex >>}
+<< s.texte | tex >>
+
+<% if s.chart %>
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.85\textwidth]{<< charts_dir >>/<< s.chart.file >>}
+\caption{<< s.chart.title | tex >>}
+\end{figure}
+<% endif %>
+<% endfor %>
+
+<% if n.recommandations %>
+\section*{<< L.reco | tex >>}
+\begin{itemize}
+<% for r in n.recommandations %>\item << r | tex >>
+<% endfor %>\end{itemize}
+<% endif %>
+
+<% if n.limites %>
+\section*{<< L.limits | tex >>}
+\begin{itemize}
+<% for r in n.limites %>\item << r | tex >>
+<% endfor %>\end{itemize}
+<% endif %>
+
+\vfill
+{\footnotesize\color{gray} << L.generated | tex >>}
+\end{document}

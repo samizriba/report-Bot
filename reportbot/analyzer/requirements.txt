@@ -1,0 +1,10 @@
+fastapi
+uvicorn[standard]
+pandas
+numpy
+matplotlib
+jinja2
+weasyprint
+python-multipart
+sqlalchemy
+psycopg2-binary

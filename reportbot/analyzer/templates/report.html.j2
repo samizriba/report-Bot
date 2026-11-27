@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8">
+<title>{{ n.titre }}</title>
+<style>
+  @page { size: A4; margin: 2cm; @bottom-center { content: counter(page) " / " counter(pages); font-size: 9pt; color: #777; } }
+  body { font-family: "DejaVu Sans", Arial, sans-serif; font-size: 10.5pt; color: #222; line-height: 1.45; }
+  h1 { font-size: 22pt; color: #1d4f85; margin-bottom: 4pt; }
+  h2 { font-size: 14pt; color: #1d4f85; border-bottom: 1px solid #ccd; padding-bottom: 2pt; margin-top: 18pt; }
+  .meta { color: #666; font-size: 9pt; margin-bottom: 14pt; }
+  .summary { background: #eef3fa; padding: 10pt 12pt; border-left: 4px solid #1d4f85; }
+  figure { margin: 10pt 0; text-align: center; page-break-inside: avoid; }
+  figure img { max-width: 100%; }
+  figcaption { font-size: 9pt; color: #666; }
+  table { border-collapse: collapse; width: 100%; font-size: 9pt; }
+  th, td { border: 1px solid #ccd; padding: 3pt 5pt; text-align: left; }
+  th { background: #eef3fa; }
+  footer { margin-top: 24pt; font-size: 8.5pt; color: #888; text-align: center; }
+</style>
+</head>
+<body>
+<h1>{{ n.titre }}</h1>
+<div class="meta">
+  {{ stats.source_file or "" }} · {{ stats.n_rows }} {{ L.rows }} · {{ stats.n_cols }} {{ L.cols }} · {{ stats.total_missing_cells }} {{ L.missing }}
+  {% if objective %}<br>{{ L.objective }} : {{ objective }}{% endif %}
+</div>
+
+<h2>{{ L.summary }}</h2>
+<div class="summary">{{ n.resume }}</div>
+
+{% for s in sections %}
+<h2>{{ s.titre }}</h2>
+<p>{{ s.texte }}</p>
+{% if s.chart %}
+<figure>
+  <img src="charts/{{ s.chart.file }}" alt="{{ s.chart.title }}">
+  <figcaption>{{ s.chart.title }}</figcaption>
+</figure>
+{% endif %}
+{% endfor %}
+
+<h2>{{ L.data }}</h2>
+<table>
+  <tr><th>Colonne</th><th>Type</th><th>{{ L.missing }} (%)</th><th>Uniques</th><th>Moyenne</th><th>Min</th><th>Max</th></tr>
+  {% for c in stats.columns %}
+  <tr>
+    <td>{{ c.name }}</td><td>{{ c.kind }}</td><td>{{ c.missing_pct }}</td><td>{{ c.unique }}</td>
+    <td>{{ c.numeric.mean if c.numeric else "" }}</td>
+    <td>{{ c.numeric.min if c.numeric else "" }}</td>
+    <td>{{ c.numeric.max if c.numeric else "" }}</td>
+  </tr>
+  {% endfor %}
+</table>
+
+{% if n.recommandations %}
+<h2>{{ L.reco }}</h2>
+<ul>{% for r in n.recommandations %}<li>{{ r }}</li>{% endfor %}</ul>
+{% endif %}
+
+{% if n.limites %}
+<h2>{{ L.limits }}</h2>
+<ul>{% for r in n.limites %}<li>{{ r }}</li>{% endfor %}</ul>
+{% endif %}
+
+<footer>{{ L.generated }}</footer>
+</body>
+</html>

@@ -1,0 +1,373 @@
+================================================================================
+PLAN COMPLET DU PROJET D'AUTOMATISATION
+ReportBot : génération automatique de rapports à partir de données brutes
+================================================================================
+
+PROBLÈME CIBLÉ (communauté étudiante)
+À chaque TP, projet ou stage, on reçoit un CSV ou une base SQL et on passe
+2 à 4 h à calculer des statistiques, faire des graphiques, rédiger
+l'interprétation et mettre en page. ReportBot ramène ce travail à environ
+5 minutes, dont la relecture humaine.
+
+PRINCIPE CLÉ
+Les chiffres sont calculés en Python, sans IA. Le LLM ne fait que rédiger à
+partir de ces chiffres. Ensuite, un validateur vérifie que chaque nombre cité
+par le LLM existe bien dans les statistiques calculées.
+
+
+================================================================================
+1. ARCHITECTURE (CHAÎNE DE BOUT EN BOUT)
+================================================================================
+
+[DÉCLENCHEUR]  ->  [TRAITEMENT]  ->  [IA]  ->  [VALIDATION + HITL]  ->  [RÉSULTAT]
+
+1) DÉCLENCHEUR : n8n Form Trigger (upload CSV ou requête SQL)
+       | fichier CSV
+       v
+2) TRAITEMENT : service Python /analyze (pandas : profilage, stats,
+   corrélations, graphiques PNG)
+       | stats.json + charts/
+       v
+3) IA : LLM (Gemini ou Ollama), prompt + stats JSON -> JSON narratif structuré
+       | narrative.json
+       v
+4) VALIDATION + HITL : validateur de chiffres + e-mail "Approuver ?"
+   (Send and Wait). Si refus -> régénération (retour à l'étape 3)
+       | décision humaine
+       v
+5) RÉSULTAT : rendu PDF/LaTeX (Jinja2 -> PDF) -> Google Drive + e-mail
+       | rapport.pdf / rapport.tex
+
+ÉCHANGES DE DONNÉES
+- Form -> service Python : multipart/form-data (CSV) ou {sql, connexion}.
+- Service Python -> n8n : stats.json (colonnes, types, valeurs manquantes,
+  moyennes, top corrélations, tendances) et chemins des graphiques.
+- n8n -> LLM : prompt système, stats.json et l'objectif du rapport saisi par
+  l'utilisateur.
+- LLM -> n8n : JSON strict
+  {titre, resume, sections[{titre, texte, graphique}], recommandations[], limites[]}
+- n8n -> service Python /render : narrative.json et stats.json, qui donnent
+  un PDF et un .tex.
+
+
+================================================================================
+2. WORKFLOW N8N, NŒUD PAR NŒUD
+================================================================================
+
+#1  Form Trigger
+    Rôle : upload CSV, objectif du rapport, langue (FR/EN), format
+    (PDF/LaTeX), e-mail
+    Type : déclencheur
+
+#1b Schedule Trigger + Postgres (option)
+    Rôle : rapport hebdomadaire depuis une base SQL
+    Type : déclencheur
+
+#2  IF : fichier valide ?
+    Rôle : extension, taille < 10 Mo, au moins 2 colonnes
+    Type : déterministe
+
+#3  HTTP Request -> /analyze
+    Rôle : stats et graphiques (pandas, matplotlib)
+    Type : déterministe
+
+#4  AI Agent / Basic LLM Chain (Gemini ou Ollama)
+    Rôle : rédaction narrative au format JSON
+    Type : IA générative
+
+#5  Structured Output Parser
+    Rôle : force le schéma JSON
+    Type : validation
+
+#6  Code (JS) : contrôle des chiffres
+    Rôle : tout nombre cité doit exister dans stats.json (tolérance ±1 %)
+    Type : validation
+
+#7  IF : validation OK ?
+    Rôle : si non, nouvel essai au nœud 4 (2 essais max), puis alerte
+    Type : repli
+
+#8  Gmail "Send and Wait for Response"
+    Rôle : aperçu envoyé, l'humain approuve ou refuse avec un commentaire
+    Type : HITL (human in the loop)
+
+#9  HTTP Request -> /render
+    Rôle : Jinja2 vers HTML puis PDF (WeasyPrint) ou .tex (pdflatex)
+    Type : déterministe
+
+#10 Google Drive Upload + Gmail Send
+    Rôle : archivage et envoi du rapport final
+    Type : intégration
+
+#11 Error Trigger (workflow séparé)
+    Rôle : notification e-mail en cas d'échec
+    Type : robustesse
+
+
+================================================================================
+3. ARBORESCENCE DU DÉPÔT
+================================================================================
+
+reportbot/
+|-- README.md                      Guide d'installation et d'utilisation
+|-- docker-compose.yml             n8n + service Python (+ Ollama optionnel)
+|-- .env.example                   Variables (sans secrets)
+|-- workflow/
+|   |-- reportbot_main.json        Workflow n8n exporté
+|   `-- reportbot_error.json       Workflow d'erreur
+|-- analyzer/                      Service Python
+|   |-- Dockerfile
+|   |-- requirements.txt
+|   |-- app.py                     FastAPI : /analyze, /render, /health
+|   |-- analysis.py                Profilage + stats + graphiques
+|   |-- validator.py               (option) validation côté Python
+|   `-- templates/
+|       |-- report.html.j2
+|       `-- report.tex.j2
+|-- prompts/
+|   |-- system_prompt.md
+|   `-- output_schema.json
+|-- samples/
+|   |-- ventes_magasin.csv         Cas normal
+|   |-- notes_etudiants.csv        Cas transfert (autre contexte)
+|   |-- donnees_sales.csv          Cas dégradé (NaN, types mixtes)
+|   `-- fichier_invalide.txt       Cas d'échec
+|-- docs/
+|   |-- architecture.png           Schéma de l'architecture
+|   |-- environnement_technique.md
+|   |-- registre_credentials.md
+|   |-- test_transferabilite.md
+|   `-- rapport_guide.docx         Guide renseigné (7 étapes)
+`-- outputs/exemples/              PDF générés (preuves)
+
+
+================================================================================
+4. CONTENU DE CHAQUE LIVRABLE
+================================================================================
+
+--------------------------------------------------------------------------------
+a) GUIDE RENSEIGNÉ (7 ÉTAPES)
+--------------------------------------------------------------------------------
+
+STEP 1 - DATA & PLANNING
+- Tâche : transformer un dataset en rapport analytique.
+- Qui : étudiants, analystes junior, associations.
+- Méthode actuelle : Excel/Jupyter, graphiques à la main, rédaction Word.
+- Fréquence : 1 à 3 fois par semaine en période de TP/projets.
+- Durée : 2 à 4 h.
+- Inefficacités : copier-coller, chiffres mal recopiés, mise en page
+  répétitive.
+- Succès : rapport fiable en moins de 5 min, 0 chiffre faux, relecture de
+  moins de 10 min.
+
+STEP 2 - DÉCOMPOSITION & ORGANISATION
+- Entrées : CSV/SQL et objectif.
+- Traitements : nettoyage, stats, graphiques, rédaction, mise en page.
+- Décisions : quels graphiques, quelles recommandations.
+- Sorties : PDF/LaTeX.
+- Contraintes : confidentialité, quota API, taille du fichier.
+- Actions humaines : choix de l'objectif, approbation.
+- Échecs possibles : fichier corrompu, hallucination, JSON invalide, API
+  indisponible.
+- À automatiser : stats, graphiques, rédaction, mise en page.
+- HITL : objectif, validation finale, recommandations sensibles.
+- Faire un schéma BPMN "avant / après".
+
+STEP 3 - STRUCTURATION ALGORITHMIQUE
+- Composant IA : LLM (Gemini 2.x Flash, ou Ollama Llama 3.1 en local).
+- Pourquoi la GenAI : la rédaction contextualisée n'est pas déterministe.
+- Prompts : voir le dossier prompts/.
+- Données fournies : uniquement stats.json (pas le CSV brut, ce qui réduit
+  hallucinations et coût).
+- Étapes déterministes : nœuds 2, 3, 6, 9.
+- Validations : nœuds 2, 5, 6.
+- Humain : nœud 8.
+- Justifier ici le principe "pas d'IA partout".
+
+STEP 4 - GÉNÉRALISATION & TRANSFERT
+- Original : rapport de ventes d'un magasin.
+- Transfert 1 : bulletin de notes d'une promo (enseignant).
+- Transfert 2 : rapport mensuel de tickets support en entreprise.
+- Inchangé : pipeline, validateur, rendu.
+- À adapter : prompt (vocabulaire métier), template, choix des graphiques,
+  langue.
+
+STEP 5 - COMMUNICATION
+- Tutoriel (11 rubriques, voir le README au point c).
+- Vidéo (voir le point i).
+
+STEP 6 - AUTO-ÉVALUATION
+- Tableau avant/après (temps, nombre d'opérations, erreurs) sur 4 cas :
+  normal, données sales, gros fichier, fichier invalide.
+- Calcul : (temps manuel - temps auto) x fréquence = gain par mois.
+- Améliorations : sortie structurée et validation des chiffres (déjà
+  faites), repli Gemini vers Ollama, versionnage des prompts.
+
+STEP 7 - RÉFLEXION (INDIVIDUELLE)
+Points à traiter :
+- le LLM rédige mais ne calcule pas ;
+- l'ingénierie est dans la validation et le schéma ;
+- on n'a pas supprimé le travail, on l'a déplacé vers la relecture, mais il
+  passe de 3 h à 10 min.
+
+--------------------------------------------------------------------------------
+b) WORKFLOW N8N EXPORTÉ
+--------------------------------------------------------------------------------
+reportbot_main.json et reportbot_error.json, exportés SANS credentials (n8n
+les retire automatiquement). Vérifier qu'aucune clé n'apparaît en clair dans
+les nœuds HTTP.
+
+--------------------------------------------------------------------------------
+c) README (TUTORIEL REPRODUCTIBLE)
+--------------------------------------------------------------------------------
+Sections dans l'ordre demandé par le guide :
+ 1. Problème
+ 2. Outils
+ 3. Prérequis (Docker Desktop, 8 Go de RAM, compte Google)
+ 4. Configuration (.env, credentials)
+ 5. Entrée (format CSV attendu)
+ 6. Prompts
+ 7. Workflow (capture et tableau des nœuds)
+ 8. Étapes d'implémentation (git clone, docker compose up -d, import du
+    JSON, liaison des credentials, activation)
+ 9. Sortie (exemple de PDF)
+10. Erreurs courantes
+11. Dépannage
+
+Pour le dépannage, prévoir par exemple :
+- Symptôme : ECONNREFUSED analyzer:8000
+  Cause : service Python arrêté
+  Solution : docker compose logs analyzer
+- Symptôme : JSON invalide
+  Cause : sortie du LLM mal formée
+  Solution : vérifier le Structured Output Parser, baisser la température
+- Symptôme : erreur 429
+  Cause : quota Gemini dépassé
+  Solution : attendre ou passer sur Ollama
+- Symptôme : PDF vide
+  Cause : template Jinja
+  Solution : tester /render avec samples/
+- Symptôme : accents cassés
+  Cause : encodage du CSV
+  Solution : forcer encoding='utf-8-sig'
+
+--------------------------------------------------------------------------------
+d) ENVIRONNEMENT TECHNIQUE (environnement_technique.md)
+--------------------------------------------------------------------------------
+- Docker / Docker Compose : 24+ / v2 -> orchestration
+- n8n (self-hosted) : 1.x (image n8nio/n8n) -> workflow
+- Python : 3.11 -> service d'analyse
+- FastAPI + Uvicorn -> API /analyze, /render
+- LLM : Gemini 2.x Flash (API) ou Ollama llama3.1:8b -> rédaction
+- PostgreSQL (option) : 16 -> source SQL
+- OS testés : Windows 11 (WSL2), Ubuntu 22.04
+
+--------------------------------------------------------------------------------
+e) DÉPENDANCES (requirements.txt)
+--------------------------------------------------------------------------------
+fastapi
+uvicorn[standard]
+pandas
+numpy
+matplotlib
+seaborn
+jinja2
+weasyprint
+python-multipart
+sqlalchemy
+psycopg2-binary
+
+Ajouter texlive-latex-base (pour l'export LaTeX) et libpango (pour
+WeasyPrint) dans le Dockerfile. Figer les versions avec pip freeze une fois
+le projet fonctionnel.
+
+--------------------------------------------------------------------------------
+f) SCHÉMA DE L'ARCHITECTURE
+--------------------------------------------------------------------------------
+docs/architecture.png réalisé avec draw.io ou Excalidraw, à partir du schéma
+de la section 1 :
+- cinq blocs colorés (déclencheur, traitement, IA, intégrations, résultat) ;
+- des flèches annotées par le format des données échangées ;
+- une boucle de retour pour la régénération et le refus humain.
+
+--------------------------------------------------------------------------------
+g) REGISTRE DES CREDENTIALS ET VARIABLES (registre_credentials.md)
+--------------------------------------------------------------------------------
+1) Gemini API
+   - Type d'identifiant : clé API
+   - Droits requis : Generative Language API
+   - Où le créer : aistudio.google.com -> Get API key
+   - Dans n8n : Credentials -> Google Gemini (PaLM) API
+
+2) Gmail
+   - Type d'identifiant : OAuth2
+   - Droits requis : gmail.send, gmail.modify
+   - Où le créer : Google Cloud Console : projet, écran de consentement,
+     ID client OAuth (redirect URI =
+     http://localhost:5678/rest/oauth2-credential/callback)
+   - Dans n8n : Gmail OAuth2
+
+3) Google Drive
+   - Type d'identifiant : OAuth2 (même client que Gmail)
+   - Droits requis : drive.file
+   - Où le créer : idem, en activant la Drive API
+   - Dans n8n : Google Drive OAuth2
+
+4) PostgreSQL (option)
+   - Type d'identifiant : utilisateur / mot de passe
+   - Droits requis : SELECT uniquement
+   - Où le créer : CREATE USER reportbot ...; GRANT SELECT
+   - Dans n8n : Postgres
+
+5) Ollama (option)
+   - Type d'identifiant : aucun
+   - Où le créer : ollama pull llama3.1:8b
+   - Dans n8n : Ollama (URL http://ollama:11434)
+
+Variables à mettre dans .env.example, sans valeurs réelles :
+N8N_ENCRYPTION_KEY=
+GENERIC_TIMEZONE=Africa/Casablanca
+ANALYZER_URL=http://analyzer:8000
+LLM_PROVIDER=gemini
+MAX_FILE_MB=10
+
+--------------------------------------------------------------------------------
+h) TEST DE TRANSFÉRABILITÉ (test_transferabilite.md)
+--------------------------------------------------------------------------------
+Protocole :
+1. Donner à un camarade UNIQUEMENT le dépôt et le README, sans aide orale.
+2. Il doit installer l'outil, configurer les credentials puis générer un
+   rapport sur notes_etudiants.csv et sur SON PROPRE CSV.
+3. Mesurer : temps d'installation, nombre de blocages, questions posées,
+   étapes du README mal comprises, qualité du rapport obtenu (note sur 5).
+4. Réflexion : ce qui a bloqué (souvent OAuth Google), corrections apportées
+   au README (version 1 puis version 2), et réponse à la question
+   "Peut-on reproduire sans l'auteur ?".
+
+Annexer des captures et un court témoignage du testeur.
+
+--------------------------------------------------------------------------------
+i) VIDÉO (5 MIN, EN ANGLAIS)
+--------------------------------------------------------------------------------
+0:00 -> 0:30  Problem
+0:30 -> 1:00  Before (Excel + Word, chronométré)
+1:00 -> 2:00  Solution (schéma d'architecture, explication du mécanisme)
+2:00 -> 3:00  Live demo (formulaire, e-mail d'approbation, PDF)
+3:00 -> 4:00  Result + time saved
+4:00 -> 5:00  Limitation : CSV sale ou chiffre halluciné rattrapé par le
+              validateur
+
+
+================================================================================
+5. PLANNING CONSEILLÉ
+================================================================================
+Phase 1 (1 jour)  : étapes 1 et 2 du guide, datasets d'exemple, schéma
+                    avant/après
+Phase 2 (2 jours) : service Python /analyze et /render, templates
+Phase 3 (2 jours) : workflow n8n, prompts, validateur, HITL
+Phase 4 (1 jour)  : tests sur 4 cas, mesures avant/après
+Phase 5 (1 jour)  : README, registre, environnement, schéma
+Phase 6 (1 jour)  : test de transférabilité, puis README v2
+Phase 7 (1 jour)  : vidéo, étapes 6 et 7, relecture finale
+
+================================================================================

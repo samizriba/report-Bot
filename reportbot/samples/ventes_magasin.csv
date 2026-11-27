@@ -1,0 +1,241 @@
+date,produit,categorie,magasin,quantite,prix_unitaire,montant
+2025-01-01,Classeur,Papeterie,Centre,7,4.0,28.0
+2025-01-02,Stylo,Papeterie,Centre,7,1.2,8.4
+2025-01-04,Classeur,Papeterie,Sud,7,4.0,28.0
+2025-01-05,Cahier,Papeterie,Sud,7,2.5,17.5
+2025-01-07,Calculatrice,Electronique,Centre,5,18.0,90.0
+2025-01-08,Clé USB,Electronique,Sud,5,9.9,49.5
+2025-01-10,Cahier,Papeterie,Sud,2,2.5,5.0
+2025-01-11,Clé USB,Electronique,Nord,3,9.9,29.7
+2025-01-13,Stylo,Papeterie,Centre,3,1.2,3.6
+2025-01-14,Stylo,Papeterie,Sud,5,1.2,6.0
+2025-01-16,Calculatrice,Electronique,Nord,4,18.0,72.0
+2025-01-17,Cahier,Papeterie,Centre,6,2.5,15.0
+2025-01-19,Calculatrice,Electronique,Sud,8,18.0,144.0
+2025-01-20,Sac a dos,Bagagerie,Centre,7,35.0,245.0
+2025-01-22,Classeur,Papeterie,Nord,4,4.0,16.0
+2025-01-23,Cahier,Papeterie,Sud,5,2.5,12.5
+2025-01-25,Sac a dos,Bagagerie,Nord,6,35.0,210.0
+2025-01-26,Clé USB,Electronique,Centre,2,9.9,19.8
+2025-01-28,Classeur,Papeterie,Nord,8,4.0,32.0
+2025-01-29,Cahier,Papeterie,Centre,6,2.5,15.0
+2025-01-31,Cahier,Papeterie,Nord,3,2.5,7.5
+2025-02-01,Stylo,Papeterie,Nord,7,1.2,8.4
+2025-02-03,Sac a dos,Bagagerie,Sud,5,35.0,175.0
+2025-02-04,Classeur,Papeterie,Centre,7,4.0,28.0
+2025-02-06,Clé USB,Electronique,Centre,3,9.9,29.7
+2025-02-08,Stylo,Papeterie,Nord,3,1.2,3.6
+2025-02-09,Calculatrice,Electronique,Sud,5,18.0,90.0
+2025-02-11,Clé USB,Electronique,Centre,10,9.9,99.0
+2025-02-12,Classeur,Papeterie,Centre,4,4.0,16.0
+2025-02-14,Stylo,Papeterie,Centre,8,1.2,9.6
+2025-02-15,Sac a dos,Bagagerie,Sud,5,35.0,175.0
+2025-02-17,Classeur,Papeterie,Nord,6,4.0,24.0
+2025-02-18,Stylo,Papeterie,Sud,4,1.2,4.8
+2025-02-20,Calculatrice,Electronique,Centre,4,18.0,72.0
+2025-02-21,Sac a dos,Bagagerie,Sud,7,35.0,245.0
+2025-02-23,Sac a dos,Bagagerie,Sud,8,35.0,280.0
+2025-02-24,Clé USB,Electronique,Nord,3,9.9,29.7
+2025-02-26,Stylo,Papeterie,Centre,7,1.2,8.4
+2025-02-27,Clé USB,Electronique,Centre,2,9.9,19.8
+2025-03-01,Stylo,Papeterie,Sud,6,1.2,7.2
+2025-03-02,Stylo,Papeterie,Centre,6,1.2,7.2
+2025-03-04,Calculatrice,Electronique,Nord,4,18.0,72.0
+2025-03-05,Clé USB,Electronique,Sud,8,9.9,79.2
+2025-03-07,Cahier,Papeterie,Sud,6,2.5,15.0
+2025-03-08,Classeur,Papeterie,Nord,9,4.0,36.0
+2025-03-10,Classeur,Papeterie,Nord,8,4.0,32.0
+2025-03-11,Cahier,Papeterie,Centre,5,2.5,12.5
+2025-03-13,Classeur,Papeterie,Sud,7,4.0,28.0
+2025-03-15,Sac a dos,Bagagerie,Sud,9,35.0,315.0
+2025-03-16,Cahier,Papeterie,Sud,5,2.5,12.5
+2025-03-18,Sac a dos,Bagagerie,Centre,7,35.0,245.0
+2025-03-19,Stylo,Papeterie,Nord,4,1.2,4.8
+2025-03-21,Stylo,Papeterie,Sud,2,1.2,2.4
+2025-03-22,Cahier,Papeterie,Sud,5,2.5,12.5
+2025-03-24,Sac a dos,Bagagerie,Nord,5,35.0,175.0
+2025-03-25,Sac a dos,Bagagerie,Centre,6,35.0,210.0
+2025-03-27,Cahier,Papeterie,Centre,6,2.5,15.0
+2025-03-28,Cahier,Papeterie,Sud,9,2.5,22.5
+2025-03-30,Calculatrice,Electronique,Sud,8,18.0,144.0
+2025-03-31,Stylo,Papeterie,Centre,1,1.2,1.2
+2025-04-02,Classeur,Papeterie,Nord,4,4.0,16.0
+2025-04-03,Clé USB,Electronique,Sud,6,9.9,59.4
+2025-04-05,Calculatrice,Electronique,Sud,11,18.0,198.0
+2025-04-06,Classeur,Papeterie,Centre,5,4.0,20.0
+2025-04-08,Classeur,Papeterie,Sud,4,4.0,16.0
+2025-04-09,Sac a dos,Bagagerie,Nord,12,35.0,420.0
+2025-04-11,Clé USB,Electronique,Centre,5,9.9,49.5
+2025-04-12,Sac a dos,Bagagerie,Centre,7,35.0,245.0
+2025-04-14,Clé USB,Electronique,Centre,4,9.9,39.6
+2025-04-15,Cahier,Papeterie,Sud,5,2.5,12.5
+2025-04-17,Classeur,Papeterie,Centre,7,4.0,28.0
+2025-04-18,Sac a dos,Bagagerie,Centre,7,35.0,245.0
+2025-04-20,Clé USB,Electronique,Centre,7,9.9,69.3
+2025-04-22,Clé USB,Electronique,Centre,9,9.9,89.1
+2025-04-23,Classeur,Papeterie,Nord,9,4.0,36.0
+2025-04-25,Stylo,Papeterie,Nord,5,1.2,6.0
+2025-04-26,Calculatrice,Electronique,Nord,7,18.0,126.0
+2025-04-28,Sac a dos,Bagagerie,Nord,7,35.0,245.0
+2025-04-29,Calculatrice,Electronique,Sud,3,18.0,54.0
+2025-05-01,Classeur,Papeterie,Sud,7,4.0,28.0
+2025-05-02,Cahier,Papeterie,Centre,9,2.5,22.5
+2025-05-04,Stylo,Papeterie,Centre,8,1.2,9.6
+2025-05-05,Stylo,Papeterie,Centre,5,1.2,6.0
+2025-05-07,Sac a dos,Bagagerie,Nord,6,35.0,210.0
+2025-05-08,Stylo,Papeterie,Sud,7,1.2,8.4
+2025-05-10,Cahier,Papeterie,Centre,6,2.5,15.0
+2025-05-11,Classeur,Papeterie,Centre,10,4.0,40.0
+2025-05-13,Stylo,Papeterie,Centre,7,1.2,8.4
+2025-05-14,Calculatrice,Electronique,Nord,5,18.0,90.0
+2025-05-16,Cahier,Papeterie,Centre,7,2.5,17.5
+2025-05-17,Calculatrice,Electronique,Nord,9,18.0,162.0
+2025-05-19,Sac a dos,Bagagerie,Nord,7,35.0,245.0
+2025-05-20,Classeur,Papeterie,Sud,13,4.0,52.0
+2025-05-22,Classeur,Papeterie,Sud,5,4.0,20.0
+2025-05-23,Calculatrice,Electronique,Centre,8,18.0,144.0
+2025-05-25,Clé USB,Electronique,Sud,8,9.9,79.2
+2025-05-27,Clé USB,Electronique,Centre,9,9.9,89.1
+2025-05-28,Clé USB,Electronique,Nord,8,9.9,79.2
+2025-05-30,Clé USB,Electronique,Centre,9,9.9,89.1
+2025-05-31,Clé USB,Electronique,Centre,6,9.9,59.4
+2025-06-02,Stylo,Papeterie,Centre,8,1.2,9.6
+2025-06-03,Calculatrice,Electronique,Centre,7,18.0,126.0
+2025-06-05,Clé USB,Electronique,Sud,7,9.9,69.3
+2025-06-06,Cahier,Papeterie,Nord,10,2.5,25.0
+2025-06-08,Classeur,Papeterie,Nord,5,4.0,20.0
+2025-06-09,Stylo,Papeterie,Sud,6,1.2,7.2
+2025-06-11,Classeur,Papeterie,Centre,7,4.0,28.0
+2025-06-12,Classeur,Papeterie,Sud,9,4.0,36.0
+2025-06-14,Sac a dos,Bagagerie,Centre,3,35.0,105.0
+2025-06-15,Cahier,Papeterie,Nord,8,2.5,20.0
+2025-06-17,Clé USB,Electronique,Centre,14,9.9,138.6
+2025-06-18,Clé USB,Electronique,Centre,7,9.9,69.3
+2025-06-20,Clé USB,Electronique,Centre,7,9.9,69.3
+2025-06-21,Stylo,Papeterie,Nord,12,1.2,14.4
+2025-06-23,Sac a dos,Bagagerie,Sud,9,35.0,315.0
+2025-06-24,Sac a dos,Bagagerie,Sud,11,35.0,385.0
+2025-06-26,Classeur,Papeterie,Sud,4,4.0,16.0
+2025-06-27,Sac a dos,Bagagerie,Sud,7,35.0,245.0
+2025-06-29,Cahier,Papeterie,Centre,8,2.5,20.0
+2025-06-30,Cahier,Papeterie,Sud,7,2.5,17.5
+2025-07-02,Clé USB,Electronique,Centre,8,9.9,79.2
+2025-07-04,Classeur,Papeterie,Nord,9,4.0,36.0
+2025-07-05,Stylo,Papeterie,Sud,6,1.2,7.2
+2025-07-07,Calculatrice,Electronique,Nord,4,18.0,72.0
+2025-07-08,Cahier,Papeterie,Nord,9,2.5,22.5
+2025-07-10,Cahier,Papeterie,Centre,9,2.5,22.5
+2025-07-11,Sac a dos,Bagagerie,Nord,8,35.0,280.0
+2025-07-13,Stylo,Papeterie,Sud,5,1.2,6.0
+2025-07-14,Calculatrice,Electronique,Centre,6,18.0,108.0
+2025-07-16,Cahier,Papeterie,Centre,7,2.5,17.5
+2025-07-17,Classeur,Papeterie,Nord,10,4.0,40.0
+2025-07-19,Clé USB,Electronique,Sud,6,9.9,59.4
+2025-07-20,Stylo,Papeterie,Nord,7,1.2,8.4
+2025-07-22,Cahier,Papeterie,Nord,8,2.5,20.0
+2025-07-23,Stylo,Papeterie,Nord,7,1.2,8.4
+2025-07-25,Clé USB,Electronique,Nord,5,9.9,49.5
+2025-07-26,Clé USB,Electronique,Centre,8,9.9,79.2
+2025-07-28,Stylo,Papeterie,Centre,3,1.2,3.6
+2025-07-29,Calculatrice,Electronique,Nord,11,18.0,198.0
+2025-07-31,Calculatrice,Electronique,Sud,8,18.0,144.0
+2025-08-01,Classeur,Papeterie,Sud,9,4.0,36.0
+2025-08-03,Cahier,Papeterie,Nord,7,2.5,17.5
+2025-08-04,Cahier,Papeterie,Nord,9,2.5,22.5
+2025-08-06,Sac a dos,Bagagerie,Nord,7,35.0,245.0
+2025-08-08,Stylo,Papeterie,Nord,9,1.2,10.8
+2025-08-09,Sac a dos,Bagagerie,Nord,11,35.0,385.0
+2025-08-11,Cahier,Papeterie,Sud,10,2.5,25.0
+2025-08-12,Clé USB,Electronique,Nord,8,9.9,79.2
+2025-08-14,Classeur,Papeterie,Centre,11,4.0,44.0
+2025-08-15,Cahier,Papeterie,Nord,8,2.5,20.0
+2025-08-17,Stylo,Papeterie,Centre,3,1.2,3.6
+2025-08-18,Cahier,Papeterie,Sud,5,2.5,12.5
+2025-08-20,Calculatrice,Electronique,Nord,6,18.0,108.0
+2025-08-21,Clé USB,Electronique,Sud,11,9.9,108.9
+2025-08-23,Cahier,Papeterie,Nord,6,2.5,15.0
+2025-08-24,Cahier,Papeterie,Sud,10,2.5,25.0
+2025-08-26,Calculatrice,Electronique,Sud,13,18.0,234.0
+2025-08-27,Classeur,Papeterie,Sud,8,4.0,32.0
+2025-08-29,Classeur,Papeterie,Nord,8,4.0,32.0
+2025-08-30,Cahier,Papeterie,Sud,7,2.5,17.5
+2025-09-01,Sac a dos,Bagagerie,Centre,6,35.0,210.0
+2025-09-02,Classeur,Papeterie,Nord,6,4.0,24.0
+2025-09-04,Clé USB,Electronique,Nord,8,9.9,79.2
+2025-09-05,Classeur,Papeterie,Nord,10,4.0,40.0
+2025-09-07,Clé USB,Electronique,Nord,10,9.9,99.0
+2025-09-08,Classeur,Papeterie,Sud,10,4.0,40.0
+2025-09-10,Stylo,Papeterie,Sud,7,1.2,8.4
+2025-09-11,Cahier,Papeterie,Nord,8,2.5,20.0
+2025-09-13,Sac a dos,Bagagerie,Sud,10,35.0,350.0
+2025-09-15,Classeur,Papeterie,Nord,12,4.0,48.0
+2025-09-16,Calculatrice,Electronique,Sud,6,18.0,108.0
+2025-09-18,Calculatrice,Electronique,Sud,10,18.0,180.0
+2025-09-19,Stylo,Papeterie,Sud,8,1.2,9.6
+2025-09-21,Classeur,Papeterie,Sud,7,4.0,28.0
+2025-09-22,Sac a dos,Bagagerie,Centre,13,35.0,455.0
+2025-09-24,Classeur,Papeterie,Nord,12,4.0,48.0
+2025-09-25,Stylo,Papeterie,Centre,9,1.2,10.8
+2025-09-27,Stylo,Papeterie,Nord,8,1.2,9.6
+2025-09-28,Clé USB,Electronique,Nord,9,9.9,89.1
+2025-09-30,Classeur,Papeterie,Sud,8,4.0,32.0
+2025-10-01,Stylo,Papeterie,Nord,9,1.2,10.8
+2025-10-03,Stylo,Papeterie,Centre,7,1.2,8.4
+2025-10-04,Classeur,Papeterie,Centre,7,4.0,28.0
+2025-10-06,Calculatrice,Electronique,Centre,5,18.0,90.0
+2025-10-07,Stylo,Papeterie,Nord,10,1.2,12.0
+2025-10-09,Cahier,Papeterie,Sud,6,2.5,15.0
+2025-10-10,Stylo,Papeterie,Centre,10,1.2,12.0
+2025-10-12,Calculatrice,Electronique,Sud,9,18.0,162.0
+2025-10-13,Clé USB,Electronique,Nord,12,9.9,118.8
+2025-10-15,Clé USB,Electronique,Sud,9,9.9,89.1
+2025-10-16,Clé USB,Electronique,Nord,5,9.9,49.5
+2025-10-18,Stylo,Papeterie,Sud,11,1.2,13.2
+2025-10-20,Calculatrice,Electronique,Sud,6,18.0,108.0
+2025-10-21,Sac a dos,Bagagerie,Sud,10,35.0,350.0
+2025-10-23,Calculatrice,Electronique,Centre,8,18.0,144.0
+2025-10-24,Classeur,Papeterie,Nord,8,4.0,32.0
+2025-10-26,Stylo,Papeterie,Sud,9,1.2,10.8
+2025-10-27,Cahier,Papeterie,Centre,11,2.5,27.5
+2025-10-29,Stylo,Papeterie,Sud,10,1.2,12.0
+2025-10-30,Stylo,Papeterie,Centre,13,1.2,15.6
+2025-11-01,Calculatrice,Electronique,Nord,7,18.0,126.0
+2025-11-02,Cahier,Papeterie,Centre,11,2.5,27.5
+2025-11-04,Calculatrice,Electronique,Sud,7,18.0,126.0
+2025-11-05,Cahier,Papeterie,Sud,12,2.5,30.0
+2025-11-07,Calculatrice,Electronique,Nord,5,18.0,90.0
+2025-11-08,Calculatrice,Electronique,Nord,10,18.0,180.0
+2025-11-10,Clé USB,Electronique,Sud,10,9.9,99.0
+2025-11-11,Stylo,Papeterie,Nord,7,1.2,8.4
+2025-11-13,Stylo,Papeterie,Nord,9,1.2,10.8
+2025-11-14,Sac a dos,Bagagerie,Sud,12,35.0,420.0
+2025-11-16,Classeur,Papeterie,Nord,11,4.0,44.0
+2025-11-17,Stylo,Papeterie,Sud,7,1.2,8.4
+2025-11-19,Clé USB,Electronique,Sud,12,9.9,118.8
+2025-11-20,Classeur,Papeterie,Centre,10,4.0,40.0
+2025-11-22,Cahier,Papeterie,Nord,9,2.5,22.5
+2025-11-23,Stylo,Papeterie,Centre,9,1.2,10.8
+2025-11-25,Sac a dos,Bagagerie,Nord,9,35.0,315.0
+2025-11-27,Sac a dos,Bagagerie,Nord,11,35.0,385.0
+2025-11-28,Sac a dos,Bagagerie,Nord,10,35.0,350.0
+2025-11-30,Cahier,Papeterie,Nord,6,2.5,15.0
+2025-12-01,Cahier,Papeterie,Nord,10,2.5,25.0
+2025-12-03,Stylo,Papeterie,Sud,9,1.2,10.8
+2025-12-04,Cahier,Papeterie,Centre,11,2.5,27.5
+2025-12-06,Stylo,Papeterie,Centre,7,1.2,8.4
+2025-12-07,Cahier,Papeterie,Nord,9,2.5,22.5
+2025-12-09,Classeur,Papeterie,Centre,9,4.0,36.0
+2025-12-10,Clé USB,Electronique,Nord,12,9.9,118.8
+2025-12-12,Sac a dos,Bagagerie,Centre,9,35.0,315.0
+2025-12-13,Clé USB,Electronique,Centre,8,9.9,79.2
+2025-12-15,Stylo,Papeterie,Nord,8,1.2,9.6
+2025-12-16,Cahier,Papeterie,Sud,6,2.5,15.0
+2025-12-18,Classeur,Papeterie,Nord,8,4.0,32.0
+2025-12-19,Calculatrice,Electronique,Sud,12,18.0,216.0
+2025-12-21,Classeur,Papeterie,Sud,10,4.0,40.0
+2025-12-22,Stylo,Papeterie,Sud,13,1.2,15.6
+2025-12-24,Clé USB,Electronique,Centre,12,9.9,118.8
+2025-12-25,Clé USB,Electronique,Nord,11,9.9,108.9
+2025-12-27,Classeur,Papeterie,Nord,9,4.0,36.0
+2025-12-28,Cahier,Papeterie,Nord,9,2.5,22.5
+2025-12-30,Calculatrice,Electronique,Centre,10,18.0,180.0

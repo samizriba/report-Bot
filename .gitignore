@@ -1,0 +1,13 @@
+# Secrets et notes personnelles : ne jamais publier
+credentials.txt
+blocnote1.txt
+.env
+**/.env
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Temporaires
+outputs/tmp/
