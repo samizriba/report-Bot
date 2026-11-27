@@ -1,0 +1,419 @@
+\documentclass[11pt,a4paper]{report}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{enumitem}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+
+\definecolor{codebg}{rgb}{0.96,0.96,0.96}
+\lstset{
+  basicstyle=\ttfamily\small,
+  backgroundcolor=\color{codebg},
+  frame=single,
+  rulecolor=\color{gray!50},
+  breaklines=true,
+  columns=fullflexible,
+  showstringspaces=false,
+  literate={é}{{\'e}}1 {è}{{\`e}}1 {à}{{\`a}}1 {ç}{{\c c}}1 {ê}{{\^e}}1 {É}{{\'E}}1
+}
+
+\newcommand{\rb}{\textsc{ReportBot}}
+
+\title{\rb{} \\[0.3em] \large Génération automatique de rapports analytiques\\à partir de données brutes}
+\author{Sami ZRIBA \\ Groupe 5IADATA 3 \\[0.4em] \'Ecole Marocaine des Sciences de l'Ing\'enieur (EMSI)}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Ce rapport présente \rb{}, un système qui transforme un fichier CSV en rapport analytique (PDF ou \LaTeX{}) avec une intervention humaine limitée à une relecture. Le système repose sur un principe de séparation stricte : les chiffres sont calculés par un service Python déterministe, et un modèle de langage local (Ollama) se contente de rédiger à partir de ces chiffres. Un validateur vérifie ensuite que chaque nombre cité dans le texte existe dans les statistiques calculées, et un humain approuve l'aperçu par e-mail avant la production du livrable. L'orchestration est assurée par n8n, le rendu par FastAPI, Jinja2 et WeasyPrint, et l'archivage par Google Drive.
+\end{abstract}
+
+\tableofcontents
+
+% ============================================================
+\chapter{Introduction}
+% ============================================================
+
+\section{Contexte et problème}
+
+Dans un cadre étudiant ou junior (travaux pratiques, projets, stages), on reçoit régulièrement un fichier de données à analyser. Le travail suit presque toujours la même séquence : nettoyer les données, calculer des statistiques, produire des graphiques, rédiger l'interprétation, puis mettre en page. Cette séquence est répétitive, longue (de l'ordre de deux à quatre heures d'après l'estimation initiale du projet) et sujette aux erreurs : chiffres mal recopiés, graphiques incohérents, mise en page refaite à chaque fois.
+
+\section{Objectif}
+
+\rb{} vise à ramener ce travail à une durée courte, dont l'essentiel est la relecture humaine. Les critères de succès fixés au départ sont :
+\begin{itemize}[nosep]
+  \item un rapport exploitable en quelques minutes de traitement ;
+  \item aucun chiffre erroné dans le texte final ;
+  \item une relecture rapide, centrée sur le fond plutôt que sur la forme.
+\end{itemize}
+
+\section{Principe directeur}
+
+Le LLM ne calcule rien. Il reçoit un objet JSON de statistiques déjà calculées et produit un texte structuré. Cette décision répond au principal défaut des modèles de langage pour l'analyse de données : ils sont capables d'écrire de manière convaincante des chiffres faux. L'ingénierie du projet se situe donc moins dans la génération que dans les garde-fous qui l'encadrent : schéma de sortie imposé, validation numérique et approbation humaine.
+
+% ============================================================
+\chapter{Architecture}
+% ============================================================
+
+\section{Vue d'ensemble}
+
+La chaîne de traitement comporte cinq étapes : déclencheur, traitement déterministe, rédaction par l'IA, validation avec approbation humaine, puis livraison.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[
+  node distance=0.55cm and 0.9cm,
+  box/.style={rectangle,rounded corners,draw,thick,minimum width=3.4cm,minimum height=0.9cm,align=center,font=\small},
+  det/.style={box,fill=blue!10},
+  ia/.style={box,fill=orange!20},
+  hum/.style={box,fill=green!15},
+  ext/.style={box,fill=gray!15},
+  arr/.style={-{Stealth[length=2.2mm]},thick}
+]
+\node[ext] (form) {Formulaire n8n\\(CSV, objectif, langue,\\format, e-mail)};
+\node[det,below=of form] (chk) {Contr\^ole du fichier\\(extension, taille)};
+\node[det,below=of chk] (ana) {Analyse Python\\(pandas, matplotlib)};
+\node[ia,below=of ana] (llm) {LLM Ollama\\(r\'edaction JSON)};
+\node[det,below=of llm] (val) {Validateur de chiffres};
+\node[hum,below=of val] (hitl) {E-mail d'approbation\\(Gmail Send and Wait)};
+\node[det,below=of hitl] (ren) {Rendu PDF / \LaTeX{}};
+\node[ext,below=of ren] (out) {Google Drive + e-mail final};
+
+\draw[arr] (form)--(chk);
+\draw[arr] (chk)--(ana);
+\draw[arr] (ana)--node[right,font=\scriptsize]{stats JSON}(llm);
+\draw[arr] (llm)--node[right,font=\scriptsize]{narrative JSON}(val);
+\draw[arr] (val)--node[right,font=\scriptsize]{valide}(hitl);
+\draw[arr] (hitl)--node[right,font=\scriptsize]{approuv\'e}(ren);
+\draw[arr] (ren)--(out);
+
+\draw[arr,dashed] (val.west) -- ++(-1.6,0) |- node[near start,left,font=\scriptsize,align=right]{refus\\(2 essais max)} (llm.west);
+\draw[arr,dashed] (hitl.east) -- ++(2.0,0) |- node[near start,right,font=\scriptsize,align=left]{refus\\humain} (llm.east);
+\end{tikzpicture}
+\caption{Architecture de bout en bout. Bleu : étapes déterministes ; orange : IA générative ; vert : humain dans la boucle ; gris : intégrations externes. Les flèches pointillées représentent les boucles de nouvel essai.}
+\label{fig:archi}
+\end{figure}
+
+\section{Choix technologiques}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Composant} & \textbf{Technologie} & \textbf{Rôle} \\
+\midrule
+Orchestration & n8n (auto-hébergé, Docker) & Enchaîne les étapes, gère l'humain dans la boucle \\
+Service d'analyse & Python, FastAPI, Uvicorn & Statistiques, validation, rendu \\
+Calcul et graphiques & pandas, numpy, matplotlib & Profilage, corrélations, figures \\
+Rédaction & Ollama (modèle local) & Texte structuré à partir des statistiques \\
+Gabarits & Jinja2 & HTML et \LaTeX{} \\
+PDF & WeasyPrint & HTML vers PDF \\
+Intégrations & Gmail, Google Drive (OAuth2) & Approbation, envoi, archivage \\
+Déploiement & Docker Compose & Services n8n, analyseur, Ollama optionnel \\
+\bottomrule
+\end{tabular}
+\caption{Pile technique.}
+\end{table}
+
+L'utilisation d'un modèle local via Ollama a deux conséquences : les données du CSV ne quittent pas la machine pendant la rédaction, et le système n'a pas de dépendance à un quota d'API externe. Le coût est une vitesse de génération dépendante du matériel.
+
+\section{Structure du dépôt}
+
+\begin{lstlisting}
+reportbot/
+|-- analyzer/            Service Python (FastAPI)
+|   |-- app.py           Endpoints /analyze /validate /render /files /health
+|   |-- analysis.py      Lecture, typage, statistiques, graphiques
+|   |-- validator.py     Validation des nombres cites par le LLM
+|   `-- templates/       report.html.j2, report.tex.j2
+|-- prompts/             system_prompt.md, output_schema.json
+|-- workflow/            Workflow n8n et script de generation
+|-- samples/             Jeux de donnees d'exemple
+|-- docker-compose.yml   n8n + analyseur (+ Ollama optionnel)
+`-- .env.example         Variables d'environnement
+\end{lstlisting}
+
+% ============================================================
+\chapter{Le service d'analyse Python}
+% ============================================================
+
+Le service expose une API FastAPI. Toute la logique numérique y est déterministe : aucune IA n'intervient dans ce module.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{@{}llp{7.5cm}@{}}
+\toprule
+\textbf{Endpoint} & \textbf{Méthode} & \textbf{Rôle} \\
+\midrule
+\texttt{/health} & GET & Contrôle de disponibilité (utilisé par Docker) \\
+\texttt{/analyze} & POST & Reçoit un CSV, renvoie les statistiques et les graphiques \\
+\texttt{/analyze\_sql} & POST & Variante pour une requête \texttt{SELECT} (non branchée dans le workflow livré) \\
+\texttt{/validate} & POST & Vérifie le texte du LLM par rapport aux statistiques \\
+\texttt{/render} & POST & Produit le PDF ou le fichier \texttt{.tex} \\
+\texttt{/files/\{job\_id\}/\{name\}} & GET & Télécharge un fichier produit \\
+\bottomrule
+\end{tabular}
+\caption{Endpoints du service d'analyse.}
+\end{table}
+
+\section{Lecture et nettoyage}
+
+La fonction de lecture applique plusieurs contrôles avant toute analyse : extension \texttt{.csv} ou \texttt{.tsv}, absence d'octets nuls (fichier binaire), décodage \texttt{utf-8-sig} avec repli sur \texttt{latin-1}, détection automatique du séparateur, et minimum de deux colonnes et deux lignes. Les lignes et colonnes entièrement vides sont supprimées. Un fichier inexploitable lève une erreur explicite (\texttt{InvalidDataError}).
+
+Le typage est ensuite corrigé : une colonne texte est convertie en numérique si au moins $80\,\%$ de ses valeurs non nulles le permettent (gestion de la virgule décimale française, des espaces, de \texttt{\%} et de \texttt{\texteuro}), puis en date si le format ISO ou \texttt{JJ/MM/AAAA} est reconnu, avec la même tolérance. Les valeurs ignorées sont consignées dans des notes qui alimentent les limites du rapport.
+
+\section{Statistiques et graphiques}
+
+Le service calcule le profil de chaque colonne (type, valeurs manquantes), les statistiques descriptives des variables numériques, les valeurs dominantes des variables catégorielles, les corrélations les plus fortes et, lorsqu'une colonne de dates existe, une tendance temporelle. Le nombre de graphiques est borné (au plus trois histogrammes numériques et deux graphiques catégoriels, plus une carte de corrélation et une courbe temporelle) afin de garder des rapports lisibles. Chaque graphique reçoit un identifiant (\texttt{hist\_1}, \texttt{corr}, \texttt{time}, \dots) que le LLM peut référencer dans une section.
+
+% ============================================================
+\chapter{Rédaction par le LLM}
+% ============================================================
+
+\section{Contrat d'entrée et de sortie}
+
+Le modèle reçoit uniquement l'objectif de l'utilisateur, la langue et l'objet \texttt{stats}. Il ne voit jamais le CSV brut, ce qui réduit le risque d'hallucination, la taille du prompt et l'exposition des données. Il doit répondre par un unique objet JSON :
+
+\begin{lstlisting}
+{
+  "titre": "string",
+  "resume": "3 a 5 phrases",
+  "sections": [ {"titre": "...", "texte": "...", "graphique": "id ou null"} ],
+  "recommandations": ["..."],
+  "limites": ["..."]
+}
+\end{lstlisting}
+
+Ce format est imposé de deux manières : le schéma JSON est transmis à Ollama dans le paramètre \texttt{format}, et le validateur Python contrôle ensuite la présence des champs obligatoires.
+
+\section{Règles du prompt système}
+
+Le prompt (versionné dans \texttt{prompts/system\_prompt.md}) fixe six règles absolues, dont les principales sont :
+\begin{enumerate}[nosep]
+  \item le modèle ne calcule rien et recopie les nombres tels quels depuis \texttt{stats} ;
+  \item il n'invente ni colonne, ni cause, ni fait externe, et emploie « est associé à » plutôt que « provoque » ;
+  \item il signale dans \texttt{limites} les données insuffisantes (valeurs manquantes, doublons, peu de lignes) ;
+  \item il répond uniquement par du JSON valide, sans texte autour.
+\end{enumerate}
+La température est fixée à $0{,}2$ pour limiter la variabilité.
+
+% ============================================================
+\chapter{Validation anti-hallucination}
+% ============================================================
+
+\section{Principe}
+
+Le module \texttt{validator.py} extrait tous les nombres du texte produit (titre, résumé, sections, recommandations, limites) et vérifie que chacun correspond, à une tolérance relative de $1\,\%$, à une valeur présente dans \texttt{stats}. Si un nombre est introuvable, la narration est rejetée et le modèle est relancé avec un message listant les nombres refusés.
+
+\section{Détails de mise en œuvre}
+
+\begin{itemize}[nosep]
+  \item \textbf{Formats reconnus} : \texttt{1\,234,5}, \texttt{1.234,5}, \texttt{12,5}, \texttt{12.5}, entiers et négatifs. Le dernier séparateur rencontré est traité comme séparateur décimal.
+  \item \textbf{Petits entiers ignorés} : les entiers de valeur absolue $\le 10$ (énumérations, « top 5 », « 3 recommandations ») ne sont pas contrôlés, pour éviter des faux positifs.
+  \item \textbf{Complément à 100} : si $x \in [0,100]$ figure dans \texttt{stats}, la valeur $100-x$ est acceptée (par exemple $18\,\%$ de valeurs manquantes implique $82\,\%$ de valeurs complètes).
+  \item \textbf{Nombres dans les libellés} : les chiffres contenus dans des chaînes de \texttt{stats} (dates, noms) sont aussi autorisés.
+  \item \textbf{Schéma} : un contrôle séparé vérifie les champs \texttt{titre}, \texttt{resume}, \texttt{sections}, \texttt{recommandations}, \texttt{limites}.
+\end{itemize}
+
+\section{Boucle de nouvel essai}
+
+Après un refus du validateur ou un refus humain, le workflow prépare un retour (\texttt{feedback}) transmis au modèle dans la clé \texttt{retour\_precedent}, et incrémente le compteur d'essais. Après deux essais sans résultat valide, le workflow s'arrête sur une erreur explicite, qui déclenche l'alerte e-mail.
+
+\section{Portée et limites de la validation}
+
+La validation garantit qu'un nombre cité existe dans les statistiques ; elle ne garantit pas qu'il est \emph{bien utilisé}. Un modèle peut citer un chiffre réel pour la mauvaise colonne, ou en tirer une conclusion abusive. C'est la raison d'être de l'étape d'approbation humaine.
+
+% ============================================================
+\chapter{Le workflow n8n}
+% ============================================================
+
+Le workflow final est un fichier unique, \texttt{ReportBot - Principal (corrigé).json}, de 22 nœuds, généré par \texttt{build\_workflows.py} à partir du prompt et du schéma pour garder une source de vérité unique.
+
+\section{Description des nœuds}
+
+\begin{longtable}{@{}p{4.3cm}p{3.2cm}p{7.2cm}@{}}
+\toprule
+\textbf{Nœud} & \textbf{Type} & \textbf{Rôle} \\
+\midrule
+\endhead
+Formulaire ReportBot & Form Trigger & Dépôt du CSV, objectif, langue, format, e-mail \\
+Contrôle fichier & Code (JS) & Extension \texttt{.csv}, taille inférieure à 10~Mo, fichier non vide \\
+Fichier valide ? / Fichier invalide & IF / Stop and Error & Arrêt explicite si le contrôle échoue \\
+Analyser (Python) & HTTP Request & Appel de \texttt{/analyze} \\
+Construire prompt & Code (JS) & Assemble le corps de requête Ollama \\
+LLM Ollama & HTTP Request & Appel de \texttt{/api/chat} (délai 600~s) \\
+Parser sortie & Code (JS) & Extrait le JSON, tolère du texte autour \\
+Valider chiffres / Validation OK ? & HTTP / IF & Appel de \texttt{/validate} et aiguillage \\
+Préparer retry / Reste des essais ? & Code / IF & Boucle de nouvel essai (2 maximum) \\
+Échec après 2 essais & Stop and Error & Arrêt si aucun texte valide \\
+Préparer aperçu & Code (JS) & Construit l'aperçu HTML, avec échappement \\
+Approbation par e-mail & Gmail, Send and Wait & Humain dans la boucle : Approuver ou Refuser \\
+Approuvé ? & IF & Suite du flux ou retour à la rédaction \\
+Générer le rapport & HTTP Request & Appel de \texttt{/render} \\
+Télécharger le fichier & HTTP Request & Récupère le PDF ou le \texttt{.tex} \\
+Archiver sur Google Drive & Google Drive & Dépôt dans un dossier dédié \\
+Envoyer le rapport final & Gmail & Envoi avec pièce jointe \\
+Error Trigger / Alerte e-mail & Error Trigger / Gmail & Alerte en cas d'échec du workflow \\
+\bottomrule
+\end{longtable}
+
+\section{Répartition déterministe, IA et humain}
+
+Le principe « pas d'IA partout » se lit dans le workflow : une seule étape est générative (le nœud LLM). Le contrôle du fichier, l'analyse, la validation, le rendu, l'archivage et l'envoi sont déterministes, et l'approbation est humaine.
+
+\section{Humain dans la boucle}
+
+L'aperçu est envoyé par e-mail avec deux boutons. Le nœud Gmail en mode \emph{Send and Wait} suspend l'exécution jusqu'à la réponse. Une approbation lance le rendu ; un refus renvoie le flux vers la boucle de nouvel essai avec un retour demandant de reformuler plus simplement et de vérifier chaque chiffre. Le lien de réponse pointe vers l'URL publique de n8n : en local, la variable \texttt{WEBHOOK\_URL} doit être joignable depuis l'extérieur (par exemple via un tunnel).
+
+\section{Gestion des erreurs}
+
+Le workflow d'erreur, initialement séparé, a été fusionné dans le workflow principal : un nœud \emph{Error Trigger} relié à un nœud Gmail envoie une alerte au destinataire défini par \texttt{REPORT\_RECIPIENT}. Pour qu'il se déclenche, le paramètre \emph{Error Workflow} du workflow doit pointer vers lui-même.
+
+% ============================================================
+\chapter{Rendu et livraison}
+% ============================================================
+
+Le service \texttt{/render} reçoit la narration validée, les statistiques, le format et la langue. Les gabarits Jinja2 \texttt{report.html.j2} et \texttt{report.tex.j2} produisent respectivement un document HTML converti en PDF par WeasyPrint, et un fichier \LaTeX{} (avec échappement des caractères spéciaux). Le fichier est ensuite téléchargé par n8n, archivé sur Google Drive et envoyé en pièce jointe à l'adresse saisie dans le formulaire.
+
+% ============================================================
+\chapter{Déploiement et configuration}
+% ============================================================
+
+\section{Installation}
+
+\begin{lstlisting}
+cd reportbot
+cp .env.example .env     # puis adapter les valeurs
+docker compose up -d --build
+\end{lstlisting}
+
+n8n est disponible sur le port 5678 et l'analyseur sur le port 8000. Ollama est installé sur la machine hôte, ou lancé dans Docker avec \texttt{docker compose -{}-profile ollama up -d}, au prix d'une génération lente sans GPU.
+
+\section{Variables d'environnement}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{@{}lp{9cm}@{}}
+\toprule
+\textbf{Variable} & \textbf{Rôle} \\
+\midrule
+\texttt{OLLAMA\_URL} & Adresse d'Ollama (défaut : \texttt{host.docker.internal:11434}) \\
+\texttt{OLLAMA\_MODEL} & Modèle utilisé \\
+\texttt{REPORT\_RECIPIENT} & Destinataire des alertes d'erreur \\
+\texttt{N8N\_WEBHOOK\_URL} & URL publique de n8n, nécessaire au bouton d'approbation \\
+\texttt{MAX\_UPLOAD\_MB} & Taille maximale du CSV (défaut : 10) \\
+\bottomrule
+\end{tabular}
+\caption{Variables principales du fichier \texttt{.env}.}
+\end{table}
+
+\section{Identifiants Google}
+
+Les accès Gmail et Google Drive utilisent OAuth2 et sont créés dans l'interface de n8n ; aucun secret n'est stocké dans le dépôt. Points d'attention : en mode « Testing », le jeton OAuth Google expire après sept jours, et le dossier Drive de destination doit être accessible avec le compte du credential.
+
+% ============================================================
+\chapter{Tests et résultats}
+% ============================================================
+
+\section{Jeux de données}
+
+Plusieurs jeux d'essai sont fournis dans \texttt{samples/} et à la racine du module : un cas normal (ventes d'un magasin), un cas de transfert vers un autre domaine (notes d'étudiants), un cas dégradé (valeurs manquantes, types mixtes) et un fichier invalide. Deux fichiers supplémentaires ont été générés pour les essais : un jeu de ventes avec dates et cinq valeurs manquantes (120 lignes), et un jeu d'étudiants avec une relation entre heures d'étude, absences et note (150 lignes).
+
+\section{Résultats observés}
+
+Les essais de bout en bout ont été réalisés par l'auteur : le formulaire, l'analyse, la rédaction, la validation, l'e-mail d'approbation, le rendu, l'archivage sur Drive et l'envoi final ont fonctionné. Une correction a été nécessaire en cours de route : la pièce jointe du dernier e-mail n'était pas associée au champ binaire du fichier, ce qui aurait envoyé le message sans rapport.
+
+Aucune mesure chronométrée comparant le temps manuel et le temps automatique n'a été conservée dans le dépôt ; les gains annoncés en introduction restent donc des objectifs et non des résultats mesurés.
+
+\section{Comportement sur les cas limites}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{@{}p{4.3cm}p{9.5cm}@{}}
+\toprule
+\textbf{Cas} & \textbf{Comportement attendu} \\
+\midrule
+Extension non CSV & Refus au contrôle du fichier, arrêt explicite \\
+Fichier vide ou supérieur à 10~Mo & Refus au contrôle du fichier \\
+Moins de deux colonnes ou lignes & Erreur levée par le service d'analyse \\
+Valeurs manquantes & Consignées dans les notes et reprises dans \texttt{limites} \\
+Nombre inventé par le LLM & Rejet par le validateur, nouvel essai avec retour \\
+JSON illisible & Narration vide, validation en échec, nouvel essai \\
+Refus humain & Nouvel essai avec demande de reformulation \\
+Échec après deux essais & Arrêt avec erreur, alerte e-mail \\
+\bottomrule
+\end{tabular}
+\caption{Comportement du système sur les cas limites, d'après le code.}
+\end{table}
+
+% ============================================================
+\chapter{Limites et perspectives}
+% ============================================================
+
+\section{Limites}
+
+\begin{itemize}
+  \item \textbf{Validation purement numérique.} Un chiffre exact peut être attribué à la mauvaise grandeur ; seule la relecture humaine le détecte.
+  \item \textbf{Qualité du modèle local.} Un petit modèle peut produire un texte pauvre ou échouer à respecter le schéma, ce qui consomme les deux essais autorisés.
+  \item \textbf{Dépendance au matériel.} Sans GPU, la génération est lente (le délai du nœud est de dix minutes).
+  \item \textbf{Un seul fichier CSV.} Le workflow livré n'accepte pas de source SQL, bien que l'endpoint \texttt{/analyze\_sql} existe dans le service.
+  \item \textbf{Exposition d'n8n.} Le bouton d'approbation exige une URL joignable depuis l'extérieur, ce qui demande une configuration réseau ou un tunnel.
+  \item \textbf{Jeton OAuth.} L'expiration à sept jours en mode « Testing » impose une réautorisation.
+  \item \textbf{Absence de mesures.} Le gain de temps n'a pas été quantifié par un protocole chronométré.
+\end{itemize}
+
+\section{Perspectives}
+
+\begin{itemize}
+  \item brancher un déclencheur planifié et une source PostgreSQL pour des rapports périodiques ;
+  \item ajouter un repli vers un second fournisseur de LLM en cas d'échec du modèle local ;
+  \item enrichir le validateur pour associer chaque nombre à la colonne citée dans la phrase ;
+  \item mener un test de transférabilité formel (installation par un tiers à partir du seul dépôt) et mesurer les temps avant et après ;
+  \item figer les versions des dépendances et des images Docker.
+\end{itemize}
+
+% ============================================================
+\chapter{Conclusion}
+% ============================================================
+
+\rb{} montre qu'on peut utiliser un modèle de langage pour rédiger un rapport de données sans lui confier les calculs. La valeur du système réside dans l'encadrement : des statistiques déterministes en entrée, un schéma de sortie imposé, une vérification automatique des nombres, puis une approbation humaine avant tout envoi. Le travail n'est pas supprimé mais déplacé : de la production vers la relecture. Le système fonctionne de bout en bout ; ses principaux axes d'amélioration sont la validation sémantique des chiffres, la mesure du gain réel et l'ouverture à des sources de données SQL.
+
+% ============================================================
+\appendix
+\chapter{Contrat JSON de la narration}
+% ============================================================
+
+Le schéma suivant est celui imposé au modèle (fichier \texttt{prompts/output\_schema.json}), résumé ici :
+
+\begin{lstlisting}
+Objet racine (additionalProperties: false)
+  titre            string, minLength 3          (requis)
+  resume           string, minLength 20         (requis)
+  sections         array, 1 a 6 elements        (requis)
+    titre          string                       (requis)
+    texte          string                       (requis)
+    graphique      string ou null
+  recommandations  array de string              (requis)
+  limites          array de string              (requis)
+\end{lstlisting}
+
+\chapter{Résumé du dépôt}
+% ============================================================
+
+Le code source est versionné sur GitHub dans un dépôt privé (\texttt{samizriba/report-Bot}). Les fichiers \texttt{.env}, \texttt{credentials.txt} et \texttt{blocnote1.txt} sont exclus par \texttt{.gitignore}. Le README du dépôt décrit l'installation et l'utilisation pas à pas.
+
+\end{document}
