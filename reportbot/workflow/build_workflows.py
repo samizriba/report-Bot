@@ -1,9 +1,13 @@
-"""Genere workflow/reportbot_main.json et reportbot_error.json (sans credentials).
-Usage : python build_workflows.py  (puis importer les JSON dans n8n)."""
+"""Genere workflow/ReportBot - Principal (corrigé).json : workflow unique (flux principal + alerte d'erreur).
+Usage : python build_workflows.py  (puis importer le JSON dans n8n)."""
 import json
 from pathlib import Path
 
 HERE = Path(__file__).parent
+OUT = HERE / "ReportBot - Principal (corrigé).json"
+DRIVE_FOLDER_ID = "14oF-f-fpYD7CIQyf4IrJVluOZgxfp1UW"
+GMAIL_CRED = {"gmailOAuth2": {"id": "CFZDvW79lPMzMcCc", "name": "Gmail account"}}
+DRIVE_CRED = {"googleDriveOAuth2Api": {"id": "eCDgMrGEXy6flsg4", "name": "Google Drive account"}}
 PROMPT = (HERE.parent / "prompts" / "system_prompt.md").read_text(encoding="utf-8")
 SCHEMA = json.loads((HERE.parent / "prompts" / "output_schema.json").read_text(encoding="utf-8"))
 SCHEMA.pop("$schema", None)
@@ -168,7 +172,7 @@ nodes = [
         "subject": "={{ $json.subject }}", "message": "={{ $json.html }}",
         "responseType": "approval",
         "approvalOptions": {"values": {"approvalType": "double", "approveLabel": "Approuver", "disapproveLabel": "Refuser"}},
-        "options": {}}, [2400, 200], 2.1),
+        "options": {}}, [2400, 200], 2.1, credentials=GMAIL_CRED),
     node("n14", "Approuvé ?", "n8n-nodes-base.if", if_bool("={{ $json.data.approved }}"), [2640, 200], 2.2),
     node("n15", "Générer le rapport (Python)", "n8n-nodes-base.httpRequest", {
         "method": "POST", "url": "={{ $env.ANALYZER_URL }}/render", "sendBody": True,
@@ -184,12 +188,20 @@ nodes = [
         "resource": "file", "operation": "upload", "inputDataFieldName": "data",
         "name": f"={{{{ 'rapport_' + {PAR}.job_id + ({CTX}.format === 'latex' ? '.tex' : '.pdf') }}}}",
         "driveId": {"__rl": True, "mode": "list", "value": "My Drive"},
-        "folderId": {"__rl": True, "mode": "list", "value": "root"}, "options": {}}, [3360, 0], 3),
+        "folderId": {"__rl": True, "mode": "id", "value": DRIVE_FOLDER_ID}, "options": {}}, [3360, 0], 3,
+         credentials=DRIVE_CRED),
     node("n18", "Envoyer le rapport final", "n8n-nodes-base.gmail", {
         "resource": "message", "operation": "send", "sendTo": f"={{{{ {CTX}.email }}}}",
         "subject": f"={{{{ 'ReportBot — rapport final : ' + {PAR}.narrative.titre }}}}",
         "message": "Veuillez trouver le rapport approuvé en pièce jointe.",
-        "options": {"attachmentsUi": {"attachmentsBinary": [{"property": "data"}]}}}, [3360, 200], 2.1),
+        "options": {"attachmentsUi": {"attachmentsBinary": [{"property": "data"}]}}}, [3360, 200], 2.1,
+         credentials=GMAIL_CRED),
+    node("e1", "Error Trigger", "n8n-nodes-base.errorTrigger", {}, [0, 800], 1),
+    node("e2", "Alerte e-mail", "n8n-nodes-base.gmail", {
+        "resource": "message", "operation": "send", "sendTo": "={{ $env.REPORT_RECIPIENT }}",
+        "subject": "={{ 'ReportBot : échec du workflow ' + $json.workflow.name }}",
+        "message": "={{ 'Nœud en erreur : ' + $json.execution.lastNodeExecuted + '<br>Message : ' + $json.execution.error.message + '<br>Exécution : ' + $json.execution.url }}",
+        "options": {}}, [240, 800], 2.1, credentials=GMAIL_CRED),
 ]
 
 C = lambda a, b, out=0: (a, out, b)
@@ -208,6 +220,7 @@ links = [
     ("Générer le rapport (Python)", "Télécharger le fichier", 0),
     ("Télécharger le fichier", "Archiver sur Google Drive", 0),
     ("Télécharger le fichier", "Envoyer le rapport final", 0),
+    ("Error Trigger", "Alerte e-mail", 0),
 ]
 connections = {}
 for src, dst, out in links:
@@ -217,25 +230,11 @@ for src, dst, out in links:
     conns[out].append({"node": dst, "type": "main", "index": 0})
 
 main = {
-    "name": "ReportBot - Principal",
+    "name": "ReportBot - Principal (corrigé)",
     "nodes": nodes, "connections": connections,
-    "settings": {"executionOrder": "v1"},
-    "meta": {"templateCredsSetupCompleted": False},
+    "settings": {"executionOrder": "v1", "binaryMode": "separate"},
+    "meta": {"templateCredsSetupCompleted": True},
 }
 
-error = {
-    "name": "ReportBot - Erreurs",
-    "nodes": [
-        node("e1", "Error Trigger", "n8n-nodes-base.errorTrigger", {}, [0, 0], 1),
-        node("e2", "Alerte e-mail", "n8n-nodes-base.gmail", {
-            "resource": "message", "operation": "send", "sendTo": "={{ $env.REPORT_RECIPIENT }}",
-            "subject": "={{ 'ReportBot : échec du workflow ' + $json.workflow.name }}",
-            "message": "={{ 'Nœud en erreur : ' + $json.execution.lastNodeExecuted + '<br>Message : ' + $json.execution.error.message + '<br>Exécution : ' + $json.execution.url }}",
-            "options": {}}, [240, 0], 2.1)],
-    "connections": {"Error Trigger": {"main": [[{"node": "Alerte e-mail", "type": "main", "index": 0}]]}},
-    "settings": {"executionOrder": "v1"},
-}
-
-(HERE / "reportbot_main.json").write_text(json.dumps(main, ensure_ascii=False, indent=2), encoding="utf-8")
-(HERE / "reportbot_error.json").write_text(json.dumps(error, ensure_ascii=False, indent=2), encoding="utf-8")
-print("ok", len(nodes), "noeuds")
+OUT.write_text(json.dumps(main, ensure_ascii=False, indent=2), encoding="utf-8")
+print("ok", len(nodes), "noeuds ->", OUT.name)
